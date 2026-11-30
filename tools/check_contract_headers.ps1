@@ -3,7 +3,7 @@
 # NOTE: Keep this script ASCII-only (Windows PowerShell 5.1 ANSI parsing).
 #
 # tools/check_contract_headers.ps1 -- verify SHA256 parity of vendored
-# GakuLoader public SDK contract headers against the sibling GakuLoader checkout.
+# GakuLoader public SDK contract headers against the sibling GakuLoader-API or GakuLoader checkout.
 [CmdletBinding()]
 param(
     [string]$RepoRoot = '',
@@ -19,9 +19,16 @@ $RepoRoot = [IO.Path]::GetFullPath($RepoRoot)
 $localInclude = Join-Path $RepoRoot 'include'
 
 if ([string]::IsNullOrWhiteSpace($LoaderIncludeRoot)) {
+    $apiLoader = [IO.Path]::GetFullPath((Join-Path $RepoRoot '..\..\GakuLoader-API\include'))
     $mainLoader = [IO.Path]::GetFullPath((Join-Path $RepoRoot '..\..\GakuLoader\main\include'))
     $devLoader = [IO.Path]::GetFullPath((Join-Path $RepoRoot '..\..\GakuLoader\dev\include'))
-    $LoaderIncludeRoot = if (Test-Path -LiteralPath $mainLoader -PathType Container) { $mainLoader } else { $devLoader }
+    $LoaderIncludeRoot = if (Test-Path -LiteralPath $apiLoader -PathType Container) {
+        $apiLoader
+    } elseif (Test-Path -LiteralPath $mainLoader -PathType Container) {
+        $mainLoader
+    } else {
+        $devLoader
+    }
 } else {
     $LoaderIncludeRoot = [IO.Path]::GetFullPath($LoaderIncludeRoot)
 }
