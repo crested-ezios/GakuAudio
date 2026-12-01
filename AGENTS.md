@@ -1,22 +1,22 @@
-﻿# GakuAudio
+# GakuAudio
 
-## Repository & Branch Model
+## 仓库与分支模型
 
-- Single-branch `main` repository (`git-work/GakuAudio/main`).
-- Make local Git checkpoints on `main` after validating requested changes; do not push to remote repositories unless explicitly authorized.
+- 单分支 `main` 仓库（`git-work/GakuAudio/main`）。
+- 在验证所请求的改动后，于 `main` 上创建本地 Git 检查点；除非获得明确授权，否则不要推送到远程仓库。
 
-## Build & Verification
+## 构建与验证
 
-- Use `build.ps1` (`-Target Runtime|Tests|All`) for local MSVC/MSBuild builds (`GakuAudio.vcxproj`) and test runs.
-- Use `tests/run_tests.ps1` for offline C++ verification (`test_gakuaudio.cpp`).
-- Run `powershell -NoProfile -ExecutionPolicy Bypass -File tools\check_contract_headers.ps1` (also invoked by `tests/run_tests.ps1`) to verify SHA256 parity of vendored `GakuLoader-API` headers (`GakuPlugin.h`, `GakuPluginMetadata.h`, `GakuPaths.h`, `GakuPaths.hpp`) against sibling `GakuLoader-API` / `GakuLoader` checkouts.
+- 使用 `build.ps1`（`-Target Runtime|Tests|All`）执行本地 MSVC/MSBuild 构建（`GakuAudio.vcxproj`）及测试运行。
+- 使用 `tests/run_tests.ps1` 进行离线 C++ 验证（`test_gakuaudio.cpp`）。
+- 运行 `powershell -NoProfile -ExecutionPolicy Bypass -File tools\check_contract_headers.ps1`（`tests/run_tests.ps1` 也会调用该脚本），以校验内置（vendored）`GakuLoader-API` 头文件（`GakuPlugin.h`、`GakuPluginMetadata.h`、`GakuPaths.h`、`GakuPaths.hpp`）与同级 `GakuLoader-API` / `GakuLoader` 检出目录的 SHA256 一致性。
 
-## Contract & ABI Stability
+## 契约与 ABI 稳定性
 
-- Preserve C ABI stability for `gakuaudio.core/v1` (`GAKU_SERVICE_AUDIO_CORE`, `GAKU_AUDIO_VERSION`) in `include/GakuAudio.h`; do not break existing struct layouts, field offsets, enum values, or function signatures across v1 structs.
+- 保持 `include/GakuAudio.h` 中 `gakuaudio.core/v1`（`GAKU_SERVICE_AUDIO_CORE`、`GAKU_AUDIO_VERSION`）的 C ABI 稳定性；不要破坏 v1 结构体现有的内存布局、字段偏移、枚举值或函数签名。
 
-## Hygiene & Boundaries
+## 工程卫生与边界约束
 
-- Keep all `.ps1` scripts strictly ASCII-only (Windows PowerShell 5.1 ANSI parsing).
-- Store local handoff/planning notes under `DevAgents/handoffs/` (gitignored via `DevAgents/`).
-- Do not deploy to any game directory or push to remote repositories unless authorized.
+- 所有 `.ps1` 脚本必须严格保持纯 ASCII 编码（兼容 Windows PowerShell 5.1 ANSI 解析）。
+- 将本地交接与规划文档存放在 `DevAgents/handoffs/` 下（已通过 `DevAgents/` 在 Git 中忽略）。
+- 除非获得授权，否则不要部署到任何游戏目录或推送到远程仓库。
