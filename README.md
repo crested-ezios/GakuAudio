@@ -4,7 +4,7 @@
 
 ## 核心能力
 
-- **主流本地音频解码**：原生支持 `.wav`（PCM / IEEE Float / `WAVE_FORMAT_EXTENSIBLE`）、`.mp3`、`.flac`、`.ogg`，并通过 Windows Media Foundation 扩展支持 `.m4a`、`.aac`、`.opus`、`.wma`（严格限定本地文件）。
+- **主流本地音频解码**：原生支持 `.wav`（PCM / IEEE Float / `WAVE_FORMAT_EXTENSIBLE`）、`.mp3`、`.flac`、`.ogg` / `.oga`，并通过 Windows Media Foundation 扩展支持 `.m4a`、`.mp4`、`.aac`、`.opus`、`.wma`（严格限定本地文件）。
 - **元数据与内嵌封面读取**：支持解析 ID3v2.2/2.3/2.4 (`TIT2`/`TPE1`/`TALB`/`APIC`)、ID3v1、FLAC (`STREAMINFO`/`VORBIS_COMMENT`/`PICTURE`)、OGG/Opus (`METADATA_BLOCK_PICTURE`)、MP4/M4A (`ilst` / `covr`) 及 WAV `LIST/INFO`。
 - **实时音频效果节点 (`AudioDspGraph`)**：基于 `miniaudio` `ma_node_base` 构建的多段参数均衡、分频声场扩展、早反射 + 多抽头立体声混响与柔限幅管线，支持 **35 ms 无缝淡入淡出切换**：
   - `off`（原声）
