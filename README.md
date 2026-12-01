@@ -13,8 +13,6 @@
   - `bass`（极重低音）
   - `vocal`（清澈人声）
   - `concert_hall`（音乐厅）
-  - `surround_3d`（3D环绕）
-  - `acg`（纯净ACG）
 - **离线渲染输出 (`renderOfflineWav`)**：供 `VideoExporter` 将曲目时间映射（倍速、音轨偏移、音量）与选定舞台音效烘焙至 48 kHz 立体声 WAV 后与视频流合流。
 
 ## 源码构建与测试

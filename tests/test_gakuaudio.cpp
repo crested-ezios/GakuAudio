@@ -456,8 +456,21 @@ int main()
 		}
 
 		GakuAudio::AudioEngine engine;
-		assert(engine.GetPresetCount() == 8);
+		assert(engine.GetPresetCount() == 6);
+		for (uint32_t i = 0; i < engine.GetPresetCount(); ++i)
+		{
+			GakuAudioEffectPresetV1 preset{};
+			preset.abiVersion = GAKU_AUDIO_VERSION;
+			preset.structSize = sizeof(preset);
+			assert(engine.GetPreset(i, &preset) == GAKU_OK);
+			assert(std::string(preset.id) != "surround_3d");
+			assert(std::string(preset.id) != "acg");
+		}
 		assert(engine.SetActivePreset("livehouse") == GAKU_OK);
+		assert(engine.SetActivePreset("surround_3d") == GAKU_E_INVALID_ARGUMENT);
+		assert(engine.SetActivePreset("acg") == GAKU_E_INVALID_ARGUMENT);
+		assert(GakuAudio::FindPresetIndex("surround_3d") == 0);
+		assert(GakuAudio::FindPresetIndex("acg") == 0);
 		char activeId[64]{};
 		assert(engine.GetActivePreset(activeId, sizeof(activeId)) == GAKU_OK);
 		assert(std::string(activeId) == "livehouse");
