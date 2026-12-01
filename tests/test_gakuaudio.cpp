@@ -358,18 +358,75 @@ int main()
 		assert(rmsBass > rmsOff * 1.45); // significant 60Hz bass gain even after headroom trim
 		for (float v : outBass) assert(std::fabs(v) <= 0.98f);
 
-		// Impulse response reverb tail test for live and livehouse
-		for (const char* presetId : {"live", "livehouse"})
+		// Impulse response reverb tail test for live, livehouse, concert_hall
+		for (const char* presetId : {"live", "livehouse", "concert_hall"})
 		{
 			GakuAudio::DspProcessor revDsp;
 			revDsp.Init(sr, GakuAudio::FindPresetIndex(presetId));
 			std::vector<float> imp(48000 * 2, 0.0f), revOut(48000 * 2, 0.0f);
 			imp[0] = 0.9f; imp[1] = 0.9f;
 			revDsp.ProcessStereo(imp.data(), revOut.data(), 48000);
+			double dirEnergy = 0.0;
+			for (size_t i = 0; i < 200; ++i)
+				dirEnergy += static_cast<double>(revOut[i * 2]) * revOut[i * 2];
 			double tailEnergy = 0.0;
-			for (size_t i = 10000; i < 40000; ++i)
-				tailEnergy += static_cast<double>(revOut[i * 2]) * revOut[i * 2];
+			double dotLR = 0.0, normL = 0.0, normR = 0.0;
+			for (size_t i = 4800; i < 40000; ++i)
+			{
+				const double l = revOut[i * 2];
+				const double r = revOut[i * 2 + 1];
+				tailEnergy += l * l;
+				dotLR += l * r;
+				normL += l * l;
+				normR += r * r;
+			}
 			assert(tailEnergy > 1e-4);
+			// Ensure reverb never overwhelms direct sound (Late/Dir <= -8 dB)
+			assert(tailEnergy < dirEnergy * 0.16);
+			const double tailCorr = dotLR / std::sqrt((std::max)(1e-18, normL * normR));
+			if (std::string_view(presetId) == "livehouse")
+				assert(tailCorr > 0.25); // Coherent small/medium club room
+			if (std::string_view(presetId) == "concert_hall")
+				assert(std::fabs(tailCorr) < 0.25); // Decorrelated wide hall
+		}
+
+		// Vocal clarity & bass preservation + Bass mid-preservation check
+		{
+			std::vector<float> sine3500(frames * 2, 0.0f);
+			std::vector<float> sine2000(frames * 2, 0.0f);
+			for (size_t i = 0; i < frames; ++i)
+			{
+				const float s35 = 0.2f * std::sinf(static_cast<float>(2.0 * GakuAudio::kPi * 3500.0 * i / sr));
+				const float s20 = 0.2f * std::sinf(static_cast<float>(2.0 * GakuAudio::kPi * 2000.0 * i / sr));
+				sine3500[i * 2] = sine3500[i * 2 + 1] = s35;
+				sine2000[i * 2] = sine2000[i * 2 + 1] = s20;
+			}
+			std::vector<float> outVocal60(frames * 2), outVocal3500(frames * 2), outBass2000(frames * 2);
+			GakuAudio::DspProcessor vocalDsp, bassDsp;
+			vocalDsp.Init(sr, GakuAudio::FindPresetIndex("vocal"));
+			vocalDsp.ProcessStereo(sine60.data(), outVocal60.data(), frames);
+			vocalDsp.Init(sr, GakuAudio::FindPresetIndex("vocal"));
+			vocalDsp.ProcessStereo(sine3500.data(), outVocal3500.data(), frames);
+			assert(ComputeRms(outVocal60) >= rmsOff * 0.85); // no bass cut
+			assert(ComputeRms(outVocal3500) >= ComputeRms(sine3500) * 1.5); // clear vocal presence
+
+			bassDsp.Init(sr, GakuAudio::FindPresetIndex("bass"));
+			bassDsp.ProcessStereo(sine2000.data(), outBass2000.data(), frames);
+			const double ratio2k = ComputeRms(outBass2000) / ComputeRms(sine2000);
+			assert(ratio2k > 0.82 && ratio2k < 1.18); // mids stay neutral
+		}
+
+		// RequestReset clears FDN reverb tail cleanly
+		{
+			GakuAudio::DspProcessor rstDsp;
+			rstDsp.Init(sr, GakuAudio::FindPresetIndex("livehouse"));
+			std::vector<float> imp(4096 * 2, 0.0f), out(4096 * 2, 0.0f);
+			imp[0] = 0.9f; imp[1] = 0.9f;
+			rstDsp.ProcessStereo(imp.data(), out.data(), 4096);
+			rstDsp.RequestReset();
+			std::vector<float> silence(4096 * 2, 0.0f), after(4096 * 2, 0.0f);
+			rstDsp.ProcessStereo(silence.data(), after.data(), 4096);
+			assert(ComputeRms(after) < 1e-6);
 		}
 
 		// Crossfade discontinuity check

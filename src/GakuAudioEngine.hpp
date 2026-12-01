@@ -62,6 +62,7 @@ namespace GakuAudio
 			if (!EnsureEngineLocked()) return GAKU_E_UNAVAILABLE;
 
 			CloseSourceLocked();
+			dspProcessor_.RequestReset();
 			lastPathUtf8_ = pathUtf8;
 			lastErrorCode_ = 0;
 
@@ -187,6 +188,7 @@ namespace GakuAudio
 				lastErrorCode_ = static_cast<int32_t>(seekRc);
 				return GAKU_E_INTERNAL;
 			}
+			dspProcessor_.RequestReset();
 			if (whilePlaying)
 			{
 				ma_sound_start(&sound_);
@@ -205,6 +207,7 @@ namespace GakuAudio
 		{
 			std::lock_guard<std::mutex> lock(mutex_);
 			CloseSourceLocked();
+			dspProcessor_.RequestReset();
 			state_ = GAKU_AUDIO_STOPPED;
 			lastErrorCode_ = 0;
 			return GAKU_OK;
@@ -539,6 +542,11 @@ namespace GakuAudio
 			std::vector<float> wetBlock(kBlock * 2);
 			std::vector<int16_t> pcmBlock(kBlock * 2);
 
+			// 16-tap Blackman-windowed sinc resampler (avoids linear-interp HF rolloff on 44.1kHz->48kHz)
+			const double srcStepPerOut = effectiveRate * (static_cast<double>(srcSr) / static_cast<double>(outSr));
+			const double sincScale = srcStepPerOut > 1.0 ? (0.94 / srcStepPerOut) : 0.94;
+			constexpr int kHalfTaps = 8;
+
 			uint64_t frameCursor = 0;
 			const uint64_t writableFrames = dataBytes / 4u;
 			while (frameCursor < writableFrames)
@@ -552,19 +560,31 @@ namespace GakuAudio
 					if (srcSec >= 0.0)
 					{
 						const double pos = srcSec * static_cast<double>(srcSr);
-						const uint64_t idx0 = static_cast<uint64_t>(pos);
-						if (idx0 + 1 < totalSrcFrames)
+						const int64_t center = static_cast<int64_t>(std::floor(pos));
+						if (center >= 0 && static_cast<uint64_t>(center) < totalSrcFrames)
 						{
-							const float frac = static_cast<float>(pos - static_cast<double>(idx0));
-							const float l0 = sourceStereo[idx0 * 2], r0 = sourceStereo[idx0 * 2 + 1];
-							const float l1 = sourceStereo[(idx0 + 1) * 2], r1 = sourceStereo[(idx0 + 1) * 2 + 1];
-							l = (l0 + (l1 - l0) * frac) * vol;
-							r = (r0 + (r1 - r0) * frac) * vol;
-						}
-						else if (idx0 < totalSrcFrames)
-						{
-							l = sourceStereo[idx0 * 2] * vol;
-							r = sourceStereo[idx0 * 2 + 1] * vol;
+							double accL = 0.0, accR = 0.0, wSum = 0.0;
+							for (int k = -kHalfTaps + 1; k <= kHalfTaps; ++k)
+							{
+								const int64_t idx = center + k;
+								if (idx < 0 || static_cast<uint64_t>(idx) >= totalSrcFrames) continue;
+								const double x = pos - static_cast<double>(idx);
+								const double u = (x / static_cast<double>(kHalfTaps)) * 0.5 + 0.5;
+								if (u <= 0.0 || u >= 1.0) continue;
+								const double blackman = 0.42 - 0.5 * std::cos(2.0 * GakuAudio::kPi * u) + 0.08 * std::cos(4.0 * GakuAudio::kPi * u);
+								const double px = GakuAudio::kPi * x * sincScale;
+								const double sinc = (std::fabs(px) < 1e-8) ? 1.0 : (std::sin(px) / px);
+								const double w = sinc * blackman;
+								accL += static_cast<double>(sourceStereo[static_cast<size_t>(idx) * 2]) * w;
+								accR += static_cast<double>(sourceStereo[static_cast<size_t>(idx) * 2 + 1]) * w;
+								wSum += w;
+							}
+							if (wSum > 1e-8)
+							{
+								const float norm = vol / static_cast<float>(wSum);
+								l = static_cast<float>(accL) * norm;
+								r = static_cast<float>(accR) * norm;
+							}
 						}
 					}
 					dryBlock[i * 2] = l;
@@ -616,6 +636,7 @@ namespace GakuAudio
 			const std::filesystem::path filePath = GakuAudioMeta::PathFromUtf8(pathUtf8);
 			if (filePath.empty() || !EnsureEngineLocked()) return GAKU_E_UNAVAILABLE;
 			CloseSourceLocked();
+			dspProcessor_.RequestReset();
 			lastPathUtf8_ = pathUtf8;
 			lastErrorCode_ = 0;
 			const std::wstring wide = filePath.wstring();
