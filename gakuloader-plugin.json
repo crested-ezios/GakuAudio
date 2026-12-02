@@ -12,9 +12,9 @@
     "ja": "GakuLoader 向けのネイティブ多形式オーディオデコーダー、空間 DSP グラフおよびオフライン WAV レンダラープラグイン。"
   },
   "authors": [
-    "GakuAudio Contributors",
     "crested-ezios"
   ],
+  "maintainers": [],
   "license": "MIT",
   "categories": [
     "audio"

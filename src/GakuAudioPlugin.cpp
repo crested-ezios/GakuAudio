@@ -11,10 +11,6 @@
 
 namespace
 {
-	const char* const kPluginMaintainers[] = {
-		"crested-ezios",
-	};
-
 	const GakuPluginLocalizedTextV1 kPluginLocalizedSummaries[] = {
 		{"en", "Native multi-format audio decoder, spatial DSP graph, and offline WAV renderer for GakuLoader."},
 		{"zh-Hans", "面向 GakuLoader 的原生多格式音频解码器、空间 DSP 处理图与离线 WAV 渲染插件。"},
@@ -180,9 +176,9 @@ extern "C" GAKU_PLUGIN_EXPORT GakuStatus GakuPlugin_QueryMetadata(
 	GakuPluginMetadataV1 meta{};
 	meta.abiVersion = GAKU_METADATA_ABI_VERSION;
 	meta.structSize = sizeof(GakuPluginMetadataV1);
-	meta.originalAuthor = "GakuAudio Contributors";
-	meta.maintainerCount = static_cast<uint32_t>(std::size(kPluginMaintainers));
-	meta.maintainers = kPluginMaintainers;
+	meta.originalAuthor = "crested-ezios";
+	meta.maintainerCount = 0u;
+	meta.maintainers = nullptr;
 	meta.subVersion = "";
 	meta.releaseChannel = "stable";
 	meta.summary = "Native multi-format audio decoder, spatial DSP graph, and offline WAV renderer for GakuLoader.";

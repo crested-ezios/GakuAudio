@@ -262,9 +262,8 @@ namespace
 
 		assert(meta.abiVersion == GAKU_METADATA_ABI_VERSION);
 		assert(meta.structSize == sizeof(GakuPluginMetadataV1));
-		assert(meta.originalAuthor && std::string(meta.originalAuthor) == "GakuAudio Contributors");
-		assert(meta.maintainerCount == 1u && meta.maintainers && meta.maintainers[0] &&
-			std::string(meta.maintainers[0]) == "crested-ezios");
+		assert(meta.originalAuthor && std::string(meta.originalAuthor) == "crested-ezios");
+		assert(meta.maintainerCount == 0u && meta.maintainers == nullptr);
 		assert(meta.reserved0 == 0u);
 		assert(meta.subVersion && std::string(meta.subVersion).empty());
 		assert(meta.releaseChannel && std::string(meta.releaseChannel) == "stable");
