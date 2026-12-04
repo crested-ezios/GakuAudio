@@ -159,7 +159,7 @@ extern "C" GAKU_PLUGIN_EXPORT GakuStatus GakuPlugin_Query(uint32_t requestedAbi,
 	desc.structSize = sizeof(GakuPluginDescriptor);
 	desc.id = "gakuaudio";
 	desc.name = "GakuAudio";
-	desc.version = "0.1.0";
+	desc.version = "0.2.0";
 	desc.activate = &Activate;
 	desc.shutdown = &Shutdown;
 	*output = desc;
@@ -171,11 +171,13 @@ extern "C" GAKU_PLUGIN_EXPORT GakuStatus GakuPlugin_QueryMetadata(
 {
 	if (requestedAbi != GAKU_METADATA_ABI_VERSION) return GAKU_E_VERSION;
 	if (!output) return GAKU_E_INVALID_ARGUMENT;
-	if (outputSize < sizeof(GakuPluginMetadataV1)) return GAKU_E_SIZE;
+	if (outputSize < GAKU_METADATA_V1_BASE_SIZE) return GAKU_E_SIZE;
 
 	GakuPluginMetadataV1 meta{};
 	meta.abiVersion = GAKU_METADATA_ABI_VERSION;
-	meta.structSize = sizeof(GakuPluginMetadataV1);
+	meta.structSize = (outputSize >= sizeof(GakuPluginMetadataV1))
+		? static_cast<uint32_t>(sizeof(GakuPluginMetadataV1))
+		: static_cast<uint32_t>(GAKU_METADATA_V1_BASE_SIZE);
 	meta.originalAuthor = "crested-ezios";
 	meta.maintainerCount = 0u;
 	meta.maintainers = nullptr;
@@ -193,6 +195,6 @@ extern "C" GAKU_PLUGIN_EXPORT GakuStatus GakuPlugin_QueryMetadata(
 	meta.dependencies = nullptr;
 	meta.auxiliaryDllCount = 0u;
 	meta.auxiliaryDlls = nullptr;
-	*output = meta;
+	std::memcpy(output, &meta, meta.structSize);
 	return GAKU_OK;
 }
