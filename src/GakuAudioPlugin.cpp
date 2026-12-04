@@ -4,6 +4,7 @@
 #include "../include/GakuPaths.hpp"
 #include "../include/GakuAudio.h"
 #include "GakuAudioEngine.hpp"
+#include "LiveMusicClock.hpp"
 
 #include <filesystem>
 #include <iterator>
@@ -22,8 +23,10 @@ namespace
 		GakuHostApi host{};
 		GakuLogService log{};
 		GakuRuntimeService runtime{};
+		GakuMainThreadService mainThread{};
 		GakuPathsV1 paths{};
 		GakuAudio::AudioEngine engine;
+		GakuAudio::LiveMusicClock liveMusicClock;
 		GakuAudioServiceV1 service{};
 	};
 
@@ -91,6 +94,30 @@ namespace
 		return ctx ? static_cast<PluginContext*>(ctx)->engine.RenderOfflineWav(request, errorBuffer, errorCapacity) : GAKU_E_INVALID_ARGUMENT;
 	}
 
+	GakuStatus ValidateLiveMusicRequest(const PluginContext* ctx, const GakuLiveMusicClockObservationV1* output)
+	{
+		if (!ctx || !output) return GAKU_E_INVALID_ARGUMENT;
+		if (output->abiVersion != GAKU_LIVE_MUSIC_CLOCK_VERSION) return GAKU_E_VERSION;
+		if (output->structSize < sizeof(*output)) return GAKU_E_SIZE;
+		if (!ctx->mainThread.isMainThread || !ctx->mainThread.isMainThread(ctx->mainThread.context))
+			return GAKU_E_UNAVAILABLE;
+		return GAKU_OK;
+	}
+
+	GakuStatus ApiObserveLiveMusic(void* context, GakuLiveMusicClockObservationV1* output)
+	{
+		auto* ctx = static_cast<PluginContext*>(context);
+		const auto status = ValidateLiveMusicRequest(ctx, output);
+		return status == GAKU_OK ? ctx->liveMusicClock.Observe(ctx->runtime, output) : status;
+	}
+
+	GakuStatus ApiObserveCriPlayback(void* context, uint32_t playbackId, GakuLiveMusicClockObservationV1* output)
+	{
+		auto* ctx = static_cast<PluginContext*>(context);
+		const auto status = ValidateLiveMusicRequest(ctx, output);
+		return status == GAKU_OK ? ctx->liveMusicClock.ObserveCriPlayback(ctx->runtime, playbackId, output) : status;
+	}
+
 	GakuStatus Activate(const GakuHostApi* host, void** pluginState)
 	{
 		if (!host || !pluginState || host->abiVersion != GAKU_ABI_VERSION || host->structSize < sizeof(GakuHostApi) ||
@@ -101,6 +128,8 @@ namespace
 		ctx->host = *host;
 		host->queryService(host->hostContext, GAKU_SERVICE_LOG, GAKU_SERVICE_VERSION, sizeof(ctx->log), &ctx->log);
 		host->queryService(host->hostContext, GAKU_SERVICE_RUNTIME, GAKU_SERVICE_VERSION, sizeof(ctx->runtime), &ctx->runtime);
+		host->queryService(host->hostContext, GAKU_SERVICE_MAIN_THREAD, GAKU_SERVICE_VERSION,
+			sizeof(ctx->mainThread), &ctx->mainThread);
 
 		std::filesystem::path configRoot;
 		if (GakuPaths::Query(host, ctx->paths) == GAKU_OK)
@@ -137,6 +166,22 @@ namespace
 
 		if (ctx->log.write)
 			ctx->log.write(ctx->log.context, GAKU_LOG_INFO, "[GakuAudio] activated; service gakuaudio.core/v1 registered.");
+
+		const GakuLiveMusicClockServiceV1 liveMusicService{
+			GAKU_LIVE_MUSIC_CLOCK_VERSION, sizeof(GakuLiveMusicClockServiceV1), ctx.get(),
+			&ApiObserveLiveMusic, &ApiObserveCriPlayback};
+		const auto liveReg = host->registerService(host->hostContext, GAKU_SERVICE_LIVE_MUSIC_CLOCK,
+			sizeof(liveMusicService), &liveMusicService);
+		if (ctx->log.write)
+		{
+			if (liveReg == GAKU_OK)
+				ctx->log.write(ctx->log.context, GAKU_LOG_INFO,
+					"[GakuAudio] service gakuaudio.live-music-clock/v1 registered.");
+			else
+				ctx->log.write(ctx->log.context, GAKU_LOG_WARNING,
+					"[GakuAudio] Live music clock service registration failed.");
+		}
+
 		*pluginState = ctx.release();
 		return GAKU_OK;
 	}
