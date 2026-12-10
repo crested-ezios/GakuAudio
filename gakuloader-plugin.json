@@ -11,6 +11,12 @@
     "zh-Hant": "面向 GakuLoader 的原生多格式音訊解碼器、空間 DSP 處理圖與離線 WAV 渲染外掛。",
     "ja": "GakuLoader 向けのネイティブ多形式オーディオデコーダー、空間 DSP グラフおよびオフライン WAV レンダラープラグイン。"
   },
+  "localizedReadmes": {
+    "zh-CN": "README.md",
+    "en": "README.en.md",
+    "ja": "README.ja.md",
+    "default": "README.md"
+  },
   "authors": [
     "crested-ezios"
   ],

@@ -1,4 +1,6 @@
-﻿# GakuAudio
+**简体中文** | [English](README.en.md) | [日本語](README.ja.md)
+
+# GakuAudio
 
 基于 `miniaudio` 与 Windows Media Foundation 的 GakuLoader 原生音频能力插件，为 `GakuMotion` 与 `VideoExporter` 提供多格式本地音频播放、标签/封面解析、实时空间音效与离线混音渲染服务（`gakuaudio.core/v1`）。
 
